@@ -50,3 +50,44 @@ test("an invalid date identifies the request", () => {
     /Invalid date in request MR-104/,
   );
 });
+
+function request(overrides) {
+  return {
+    id: "MR-900",
+    title: "Policy check",
+    createdAt: "2026-11-24T12:00:00Z",
+    status: "open",
+    impact: "low",
+    ...overrides,
+  };
+}
+
+test("a low-impact request escalates to high priority after 72 hours", () => {
+  const report = buildMaintenanceReport(
+    [request({ createdAt: "2026-11-21T12:00:00Z" })],
+    now,
+  );
+  assert.match(report, /MR-900 \| HIGH \| Open \| 72h/);
+});
+
+test("a low-impact request becomes medium priority after 24 hours", () => {
+  const report = buildMaintenanceReport(
+    [request({ createdAt: "2026-11-23T12:00:00Z" })],
+    now,
+  );
+  assert.match(report, /MR-900 \| MEDIUM \| Open \| 24h/);
+  assert.match(report, /Overdue: 1/);
+});
+
+test("a request just under 24 hours old is neither medium nor overdue", () => {
+  const report = buildMaintenanceReport(
+    [request({ createdAt: "2026-11-23T12:00:01Z" })],
+    now,
+  );
+  assert.match(report, /MR-900 \| LOW \| Open \| 23h/);
+  assert.match(report, /Overdue: 0/);
+});
+
+test("a non-array input is rejected", () => {
+  assert.throws(() => buildMaintenanceReport(null, now), TypeError);
+});
