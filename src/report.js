@@ -34,35 +34,35 @@ function priorityFor(request, ageHours) {
   return PRIORITY.low;
 }
 
+function countRequests(requests, nowText) {
+  const statusCounts = Object.fromEntries(
+    Object.keys(STATUS_RANK).map((status) => [status, 0]),
+  );
+  let overdue = 0;
+
+  for (const request of requests) {
+    if (Object.hasOwn(statusCounts, request.status)) {
+      statusCounts[request.status] += 1;
+    }
+    if (isOverdueFor(request.createdAt, nowText, request.status)) {
+      overdue += 1;
+    }
+  }
+
+  return { total: requests.length, statusCounts, overdue };
+}
+
 export function buildMaintenanceReport(requests, nowText) {
   if (!Array.isArray(requests)) {
     throw new TypeError("requests must be an array");
   }
 
   const rows = [];
-  let total = 0;
-  const statusCounts = {
-    open: 0,
-    "in-progress": 0,
-    blocked: 0,
-    review: 0,
-    done: 0,
-  };
-  let overdue = 0;
 
   for (const request of requests) {
     const ageHours = hoursSince(request.createdAt, nowText);
     if (Number.isNaN(ageHours)) {
       throw new Error(`Invalid date in request ${request.id}`);
-    }
-
-    total += 1;
-    if (Object.hasOwn(statusCounts, request.status)) {
-      statusCounts[request.status] += 1;
-    }
-
-    if (isOverdueFor(request.createdAt, nowText, request.status)) {
-      overdue += 1;
     }
 
     const priority = priorityFor(request, ageHours);
@@ -76,6 +76,8 @@ export function buildMaintenanceReport(requests, nowText) {
       title: request.title,
     });
   }
+
+  const { total, statusCounts, overdue } = countRequests(requests, nowText);
 
   rows.sort((left, right) => {
     if (left.priorityRank !== right.priorityRank) {
