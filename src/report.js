@@ -52,6 +52,17 @@ function toReportRow(request, nowText) {
   };
 }
 
+// Highest priority first, then oldest first, then by workflow status.
+function compareRows(left, right) {
+  if (left.priorityRank !== right.priorityRank) {
+    return right.priorityRank - left.priorityRank;
+  }
+  if (left.age !== right.age) {
+    return right.age - left.age;
+  }
+  return STATUS_RANK[left.status] - STATUS_RANK[right.status];
+}
+
 function countRequests(requests, nowText) {
   const statusCounts = Object.fromEntries(
     Object.keys(STATUS_RANK).map((status) => [status, 0]),
@@ -78,15 +89,7 @@ export function buildMaintenanceReport(requests, nowText) {
   const rows = requests.map((request) => toReportRow(request, nowText));
   const { total, statusCounts, overdue } = countRequests(requests, nowText);
 
-  rows.sort((left, right) => {
-    if (left.priorityRank !== right.priorityRank) {
-      return right.priorityRank - left.priorityRank;
-    }
-    if (left.age !== right.age) {
-      return right.age - left.age;
-    }
-    return STATUS_RANK[left.status] - STATUS_RANK[right.status];
-  });
+  rows.sort(compareRows);
 
   let reportText = "MAINTENANCE REPORT\n";
   reportText += `Total: ${total}\n`;
