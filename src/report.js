@@ -10,8 +10,28 @@ import {
 } from "./policy.js";
 import { isOverdueFor } from "./week.js";
 
-function statusLabel(st) {
-  return Object.hasOwn(STATUS_LABEL, st) ? STATUS_LABEL[st] : DEFAULT_STATUS_LABEL;
+function statusLabel(status) {
+  return Object.hasOwn(STATUS_LABEL, status)
+    ? STATUS_LABEL[status]
+    : DEFAULT_STATUS_LABEL;
+}
+
+function isHighPriority(request, ageHours) {
+  return request.impact === "high" || ageHours >= HIGH_PRIORITY_AFTER_HOURS;
+}
+
+function isMediumPriority(request, ageHours) {
+  return request.impact === "medium" || ageHours >= MEDIUM_PRIORITY_AFTER_HOURS;
+}
+
+function priorityFor(request, ageHours) {
+  if (isHighPriority(request, ageHours)) {
+    return PRIORITY.high;
+  }
+  if (isMediumPriority(request, ageHours)) {
+    return PRIORITY.medium;
+  }
+  return PRIORITY.low;
 }
 
 export function buildMaintenanceReport(requests, nowText) {
@@ -19,60 +39,45 @@ export function buildMaintenanceReport(requests, nowText) {
     throw new TypeError("requests must be an array");
   }
 
-  const d = [];
-  let n = 0;
-  let open = 0;
-  let inProgress = 0;
-  let blocked = 0;
-  let review = 0;
-  let done = 0;
+  const rows = [];
+  let total = 0;
+  const statusCounts = {
+    open: 0,
+    "in-progress": 0,
+    blocked: 0,
+    review: 0,
+    done: 0,
+  };
   let overdue = 0;
 
-  for (const item of requests) {
-    const age = hoursSince(item.createdAt, nowText);
-    if (Number.isNaN(age)) {
-      throw new Error(`Invalid date in request ${item.id}`);
+  for (const request of requests) {
+    const ageHours = hoursSince(request.createdAt, nowText);
+    if (Number.isNaN(ageHours)) {
+      throw new Error(`Invalid date in request ${request.id}`);
     }
 
-    n += 1;
-    if (item.status === "open") {
-      open += 1;
-    } else if (item.status === "in-progress") {
-      inProgress += 1;
-    } else if (item.status === "blocked") {
-      blocked += 1;
-    } else if (item.status === "review") {
-      review += 1;
-    } else if (item.status === "done") {
-      done += 1;
+    total += 1;
+    if (Object.hasOwn(statusCounts, request.status)) {
+      statusCounts[request.status] += 1;
     }
 
-    if (isOverdueFor(item.createdAt, nowText, item.status)) {
+    if (isOverdueFor(request.createdAt, nowText, request.status)) {
       overdue += 1;
     }
 
-    let x;
-    if (item.impact === "high") {
-      x = PRIORITY.high;
-    } else if (age >= HIGH_PRIORITY_AFTER_HOURS) {
-      x = PRIORITY.high;
-    } else if (item.impact === "medium" || age >= MEDIUM_PRIORITY_AFTER_HOURS) {
-      x = PRIORITY.medium;
-    } else {
-      x = PRIORITY.low;
-    }
+    const priority = priorityFor(request, ageHours);
 
-    d.push({
-      id: item.id,
-      priority: x,
-      priorityRank: PRIORITY_RANK[x],
-      age,
-      status: item.status,
-      title: item.title,
+    rows.push({
+      id: request.id,
+      priority,
+      priorityRank: PRIORITY_RANK[priority],
+      age: ageHours,
+      status: request.status,
+      title: request.title,
     });
   }
 
-  d.sort((left, right) => {
+  rows.sort((left, right) => {
     if (left.priorityRank !== right.priorityRank) {
       return right.priorityRank - left.priorityRank;
     }
@@ -83,22 +88,22 @@ export function buildMaintenanceReport(requests, nowText) {
   });
 
   let reportText = "MAINTENANCE REPORT\n";
-  reportText += `Total: ${n}\n`;
-  reportText += `Open: ${open}\n`;
-  reportText += `In progress: ${inProgress}\n`;
-  reportText += `Blocked: ${blocked}\n`;
-  reportText += `Review: ${review}\n`;
-  reportText += `Done: ${done}\n`;
+  reportText += `Total: ${total}\n`;
+  reportText += `Open: ${statusCounts.open}\n`;
+  reportText += `In progress: ${statusCounts["in-progress"]}\n`;
+  reportText += `Blocked: ${statusCounts.blocked}\n`;
+  reportText += `Review: ${statusCounts.review}\n`;
+  reportText += `Done: ${statusCounts.done}\n`;
   reportText += `Overdue: ${overdue}\n`;
   reportText += "--\n";
 
-  for (const item of d) {
+  for (const row of rows) {
     reportText += [
-      item.id,
-      item.priority,
-      statusLabel(item.status),
-      formatAge(item.age),
-      item.title,
+      row.id,
+      row.priority,
+      statusLabel(row.status),
+      formatAge(row.age),
+      row.title,
     ].join(" | ");
     reportText += "\n";
   }
