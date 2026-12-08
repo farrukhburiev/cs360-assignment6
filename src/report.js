@@ -81,36 +81,41 @@ function countRequests(requests, nowText) {
   return { total: requests.length, statusCounts, overdue };
 }
 
+function formatSummary({ total, statusCounts, overdue }) {
+  const statusLines = Object.entries(STATUS_LABEL).map(
+    ([status, label]) => `${label}: ${statusCounts[status]}`,
+  );
+  return [
+    "MAINTENANCE REPORT",
+    `Total: ${total}`,
+    ...statusLines,
+    `Overdue: ${overdue}`,
+    "--",
+  ];
+}
+
+function formatRow(row) {
+  return [
+    row.id,
+    row.priority,
+    statusLabel(row.status),
+    formatAge(row.age),
+    row.title,
+  ].join(" | ");
+}
+
+function formatReport(summary, rows) {
+  const lines = [...formatSummary(summary), ...rows.map(formatRow)];
+  return lines.join("\n").trimEnd();
+}
+
 export function buildMaintenanceReport(requests, nowText) {
   if (!Array.isArray(requests)) {
     throw new TypeError("requests must be an array");
   }
 
   const rows = requests.map((request) => toReportRow(request, nowText));
-  const { total, statusCounts, overdue } = countRequests(requests, nowText);
+  const summary = countRequests(requests, nowText);
 
-  rows.sort(compareRows);
-
-  let reportText = "MAINTENANCE REPORT\n";
-  reportText += `Total: ${total}\n`;
-  reportText += `Open: ${statusCounts.open}\n`;
-  reportText += `In progress: ${statusCounts["in-progress"]}\n`;
-  reportText += `Blocked: ${statusCounts.blocked}\n`;
-  reportText += `Review: ${statusCounts.review}\n`;
-  reportText += `Done: ${statusCounts.done}\n`;
-  reportText += `Overdue: ${overdue}\n`;
-  reportText += "--\n";
-
-  for (const row of rows) {
-    reportText += [
-      row.id,
-      row.priority,
-      statusLabel(row.status),
-      formatAge(row.age),
-      row.title,
-    ].join(" | ");
-    reportText += "\n";
-  }
-
-  return reportText.trimEnd();
+  return formatReport(summary, rows.sort(compareRows));
 }
