@@ -15,7 +15,7 @@
 
 | Rule | Before | After |
 |------|--------|-------|
-| `max-lines-per-function` (40) | `buildMaintenanceReport`: 81 lines | 0 warnings (longest function is 21 lines) |
+| `max-lines-per-function` (40) | `buildMaintenanceReport`: 81 lines | 0 warnings (longest function is 17 lines) |
 | `max-statements` (18) | `buildMaintenanceReport`: 44 statements | 0 warnings |
 | `complexity` (6) | `buildMaintenanceReport`: 17 | 0 warnings |
 | `no-magic-numbers` | 6 warnings (`3600000` twice, `72`, `24` twice, `3`) | 0 warnings |
