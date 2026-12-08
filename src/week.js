@@ -1,3 +1,4 @@
+import { OVERDUE_AFTER_HOURS } from "./policy.js";
 import { elapsedHours } from "./time.js";
 
 export function isOverdueFor(createdAt, nowText, status) {
@@ -11,5 +12,5 @@ export function isOverdueFor(createdAt, nowText, status) {
     return false;
   }
 
-  return hours >= 24;
+  return hours >= OVERDUE_AFTER_HOURS;
 }

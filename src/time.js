@@ -1,4 +1,4 @@
-const MS_PER_HOUR = 60 * 60 * 1000;
+const MS_PER_HOUR = 3_600_000;
 
 export function elapsedHours(startText, endText) {
   const start = new Date(startText).getTime();
