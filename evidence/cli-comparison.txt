@@ -1,0 +1,5 @@
+$ diff evidence/before-cli.txt evidence/after-cli.txt
+(no differences: sample report output is unchanged)
+
+$ node differential test: original starter vs refactored buildMaintenanceReport
+random cases: 20000, mismatches: 0

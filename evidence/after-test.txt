@@ -1,0 +1,24 @@
+
+> cs360-assignment6-starter@1.0.0 test
+> node --test
+
+✔ the sample report keeps its current text (0.8202ms)
+✔ a high-impact request is high priority even when it is new (0.1985ms)
+✔ done requests do not count as overdue (0.1ms)
+✔ an invalid date identifies the request (0.2925ms)
+✔ a low-impact request escalates to high priority after 72 hours (0.1393ms)
+✔ a low-impact request becomes medium priority after 24 hours (0.1069ms)
+✔ a request just under 24 hours old is neither medium nor overdue (0.1114ms)
+✔ a non-array input is rejected (0.076ms)
+✔ elapsedHours returns fractional hours between two timestamps (0.5342ms)
+✔ elapsedHours returns NaN for an invalid date (0.8978ms)
+✔ hoursSince rounds down and never goes below zero (0.1891ms)
+✔ isOverdueFor ignores done requests and invalid dates (0.1628ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 85.9564
