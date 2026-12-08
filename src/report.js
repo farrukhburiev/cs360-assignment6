@@ -34,6 +34,24 @@ function priorityFor(request, ageHours) {
   return PRIORITY.low;
 }
 
+function toReportRow(request, nowText) {
+  const ageHours = hoursSince(request.createdAt, nowText);
+  if (Number.isNaN(ageHours)) {
+    throw new Error(`Invalid date in request ${request.id}`);
+  }
+
+  const priority = priorityFor(request, ageHours);
+
+  return {
+    id: request.id,
+    priority,
+    priorityRank: PRIORITY_RANK[priority],
+    age: ageHours,
+    status: request.status,
+    title: request.title,
+  };
+}
+
 function countRequests(requests, nowText) {
   const statusCounts = Object.fromEntries(
     Object.keys(STATUS_RANK).map((status) => [status, 0]),
@@ -57,26 +75,7 @@ export function buildMaintenanceReport(requests, nowText) {
     throw new TypeError("requests must be an array");
   }
 
-  const rows = [];
-
-  for (const request of requests) {
-    const ageHours = hoursSince(request.createdAt, nowText);
-    if (Number.isNaN(ageHours)) {
-      throw new Error(`Invalid date in request ${request.id}`);
-    }
-
-    const priority = priorityFor(request, ageHours);
-
-    rows.push({
-      id: request.id,
-      priority,
-      priorityRank: PRIORITY_RANK[priority],
-      age: ageHours,
-      status: request.status,
-      title: request.title,
-    });
-  }
-
+  const rows = requests.map((request) => toReportRow(request, nowText));
   const { total, statusCounts, overdue } = countRequests(requests, nowText);
 
   rows.sort((left, right) => {
